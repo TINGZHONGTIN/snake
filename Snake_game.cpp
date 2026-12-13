@@ -1,39 +1,154 @@
+namespace TING
+{
+
+template <typename type> constexpr unsigned int getUnsignedBit()
+{
+    type check = static_cast<type>(~0ULL);
+    auto bits = 0U;
+    do { ++bits; } while ((check >>= 1) > 0);
+    return bits;
+}
+
+template <bool goal, typename type1, typename type2> struct type                      { using Type = type1; };
+template            <typename type1, typename type2> struct type<false, type1, type2> { using Type = type2; };
+template <bool goal, typename type1, typename type2> using chooseType = typename type<goal, type1, type2>::Type;
+
+
+
+
+
+template <unsigned bit> struct getUnsignedType
+{
+    using Type =
+        chooseType<bit == getUnsignedBit<bool>(),                   bool,
+        chooseType<bit == getUnsignedBit<unsigned char>(),          unsigned char,
+        chooseType<bit == getUnsignedBit<unsigned short int>(),     unsigned short int,
+        chooseType<bit == getUnsignedBit<unsigned int>(),           unsigned int,
+        chooseType<bit == getUnsignedBit<unsigned long int>(),      unsigned long int,
+        chooseType<bit == getUnsignedBit<unsigned long long int>(), unsigned long long int,
+        void>>>>>>;
+};
+
+template <typename type> struct unsignedIntoSigned           { using Type = type; };
+template <> struct unsignedIntoSigned<bool>                  { using Type = bool; };
+template <> struct unsignedIntoSigned<unsigned char>         { using Type = signed char; };
+template <> struct unsignedIntoSigned<unsigned short>        { using Type = signed short; };
+template <> struct unsignedIntoSigned<unsigned int>          { using Type = signed int; };
+template <> struct unsignedIntoSigned<unsigned long int>     { using Type = signed long int; };
+template <> struct unsignedIntoSigned<unsigned long long int>{ using Type = signed long long int; };
+
+
+
+
+
+using u1  = getUnsignedType<1<<0>::Type;
+using u8  = getUnsignedType<1<<3>::Type;
+using u16 = getUnsignedType<1<<4>::Type;
+using u32 = getUnsignedType<1<<5>::Type;
+using u64 = getUnsignedType<1<<6>::Type;
+
+using i8  = unsignedIntoSigned<u8 >::Type;
+using i16 = unsignedIntoSigned<u16>::Type;
+using i32 = unsignedIntoSigned<u32>::Type;
+using i64 = unsignedIntoSigned<u64>::Type;
+
+
+constexpr u1  operator""_u1 (unsigned long long val) { return static_cast<u1>(val); }
+constexpr u8  operator""_u8 (unsigned long long val) { return static_cast<u8>(val); }
+constexpr u16 operator""_u16(unsigned long long val) { return static_cast<u16>(val); }
+constexpr u32 operator""_u32(unsigned long long val) { return static_cast<u32>(val); }
+constexpr u64 operator""_u64(unsigned long long val) { return static_cast<u64>(val); }
+
+constexpr i8  operator""_i8 (unsigned long long val) { return static_cast<i8>(val); }
+constexpr i16 operator""_i16(unsigned long long val) { return static_cast<i16>(val); }
+constexpr i32 operator""_i32(unsigned long long val) { return static_cast<i32>(val); }
+constexpr i64 operator""_i64(unsigned long long val) { return static_cast<i64>(val); }
+
+
+constexpr static u1 u1_min = 0_u1;
+constexpr static u1 u1_max = ~0_u1;
+constexpr static u8 u8_min = 0_u8;
+constexpr static u8 u8_max = ~0_u8;
+constexpr static u16 u16_min = 0_u16;
+constexpr static u16 u16_max = ~0_u16;
+constexpr static u32 u32_min = 0_u32;
+constexpr static u32 u32_max = ~0_u32;
+constexpr static u64 u64_min = 0_u64;
+constexpr static u64 u64_max = ~0_u64;
+
+constexpr static i8 i8_min = ~0_i8 ^ u8_max >> 1;
+constexpr static i8 i8_max = u8_max >> 1;
+constexpr static i16 i16_min = ~0_i16 ^ u16_max >> 1;
+constexpr static i16 i16_max = u16_max >> 1;
+constexpr static i32 i32_min = 1_i32 << 31;
+constexpr static i32 i32_max = u32_max >> 1;
+constexpr static i64 i64_min = 1_i64 << 63;
+constexpr static i64 i64_max = u64_max >> 1;
+
+#if (defined(__GNUC__) || defined(__clang__))
+
+using i128 = __int128_t;
+using u128 = __uint128_t;
+
+#endif
+
+}
+//==================================================================================================
+
 // Snake — a grid-based game built on a custom deque (deque-V2.hpp).
 // Core design: state lives in grid coordinates (row, col); pixels are
-// computed only at draw time. This keeps collision checks as integer ==.
+// computed only at draw time. This is what keeps collision checks cheap:
+// two cells occupy the same square iff their (row, col) pairs are equal,
+// so equality is an exact integer == with no epsilon and no float rounding.
+//
+// The file is split along that boundary on purpose:
+//   state   = Cell, deque<Cell>, proceed(), check()   -> grid space
+//   output  = draw(), DrawRectangleV()                -> pixel space
+// Nothing between them converts back, which is why changing CELL or the
+// window size cannot affect gameplay at all.
+
+// Fixed-width integer aliases (u16, ...) so "what size is this index" is
+// written down rather than inferred from the platform.
 
 #include "raylib.h"
 #include "deque-V2.hpp"
 #include <optional>
 
+
+
+using namespace TING;
+
 // --- Window & grid constants ---
-constexpr const int width = 1200, height = 900;
+constexpr u16 width = 1200, height = 900;
 constexpr float CELL = 20;            // pixels per grid cell
-constexpr int COLS = width / CELL;    // grid columns (60)
-constexpr int ROWS = height / CELL;   // grid rows   (45)
+constexpr u16 COLS = width / CELL;    // grid columns (60)
+constexpr u16 ROWS = height / CELL;   // grid rows   (45)
 
 // Direction enum — indices into dir[][].
-constexpr const int up = 3, down = 2, left = 1, right = 0;
+constexpr const u16 up = 3, down = 2, left = 1, right = 0;
 // {row_delta, col_delta} for each direction.
-float dir[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+i16 dir[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
 
 // A single grid cell. row/col are integer grid coordinates, NOT pixels.
 // color is per-cell so the body can carry its own shading later.
 struct Cell
 {
-    int row;
-    int col;
+    i32 row;
+    i32 col;
     Color color;
 
     // Equality compares position only — color is cosmetic, never a
     // gameplay predicate. This is what makes collision checks just "==".
-    bool operator==(const Cell &other) const noexcept {
+    bool operator==(const Cell& other) const noexcept {
         return row == other.row && col == other.col;
     }
 
     // Membership test: is this cell occupied by anything in `subject`?
     // Used by spawn() to reject apples that land on the snake or another apple.
-    bool on(deque<Cell>& subject)
+    // Linear scan — O(n). Acceptable at these sizes, and it is the reason a
+    // deque (push/pop at both ends, no random access) is enough here: the only
+    // queries gameplay makes are "any cell equal to head?" and "what's at the ends?".
+    bool on(deque<Cell> &subject)
     {
         for (auto& i : subject)
             if (i == *this)
@@ -45,7 +160,7 @@ struct Cell
 // Rejection sampling: pick a random grid cell, reroll if it collides with
 // the snake body or an existing apple. The snake.size() < ROWS*COLS guard
 // breaks out once the board is full (otherwise the loop could never succeed).
-Cell spawn(deque<Cell>& snake, deque<Cell>& apples)
+Cell spawn(deque<Cell> &snake, deque<Cell> &apples)
 {
     Cell result;
     do {
@@ -63,7 +178,7 @@ Cell spawn(deque<Cell>& snake, deque<Cell>& apples)
 // Runs EVERY FRAME (not gated by tick) so no keypress is swallowed.
 // Guard compares against curDir (the direction actually in effect last step),
 // never nextDir — that is what prevents a 180° reversal / self-kill.
-auto steer(bool& paused, int& curDir, int& nextDir)
+auto steer(bool& paused, u16 &curDir, u16& nextDir)
 {
     if (IsKeyPressed(KEY_P))
         paused = !paused;
@@ -94,7 +209,7 @@ auto draw(deque<Cell>& subject, std::optional<Color> override = {})
 // Advance one step: read the current head, push a new head one cell along
 // curDir. Deque invariant: left() == head, right() == tail. The old tail
 // is removed separately in check() (unless the snake ate and grows).
-auto proceed(deque<Cell>& snake, int curDir)
+auto proceed(deque<Cell>& snake, u16 curDir)
 {
     auto cur = snake.left();          // copy current head
     cur.row += dir[curDir][0];        // step forward
@@ -127,7 +242,7 @@ auto check(deque<Cell>& snake, deque<Cell>& apples, Color& result)
     // (copy tail then keep it), and respawn a new apple. The rotation
     // (push_right(move_left())) is how we iterate the apple deque without
     // random access.
-    for (int i = 0; i < apples.size(); ++i)
+    for (u16 i = 0; i < apples.size(); ++i)
     {
         if (snake.left() == apples.left())
         {
@@ -151,16 +266,16 @@ int main(void)
     // tick, so the snake "enters from the edge" and forms a continuous line.
     deque<Cell> snake, apples;
     snake.push_left({ROWS/2, 0, GREEN});
-    for (int i = 1; i < 10; ++i)
+    for (u16 i = 1; i < 10; ++i)
         snake.push_right({ROWS/2, -1, GREEN});
 
-    int curDir = 0, nextDir = 0;          // start moving right
+    u16 curDir = 0, nextDir = 0;          // start moving right
     InitWindow(width, height, "skeleton");
     SetTargetFPS(60);                     // paces the loop via EndDrawing
     bool paused = true;                   // begin on the "press P" screen
 
     SetRandomSeed((unsigned)GetTime());   // must precede the first spawn
-    for (int i = 0; i < 3; ++i)
+    for (u16 i = 0; i < 3; ++i)
         apples.push_right(spawn(snake, apples));
 
     // Tick accumulator: loop runs at 60fps, but the snake only steps when
