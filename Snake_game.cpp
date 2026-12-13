@@ -55,13 +55,13 @@ using i32 = unsignedIntoSigned<u32>::Type;
 using i64 = unsignedIntoSigned<u64>::Type;
 
 
-constexpr u1  operator""_u1 (unsigned long long val) { return static_cast<u1>(val); }
-constexpr u8  operator""_u8 (unsigned long long val) { return static_cast<u8>(val); }
+constexpr u1  operator""_u1 (unsigned long long val) { return static_cast<u1> (val); }
+constexpr u8  operator""_u8 (unsigned long long val) { return static_cast<u8> (val); }
 constexpr u16 operator""_u16(unsigned long long val) { return static_cast<u16>(val); }
 constexpr u32 operator""_u32(unsigned long long val) { return static_cast<u32>(val); }
 constexpr u64 operator""_u64(unsigned long long val) { return static_cast<u64>(val); }
 
-constexpr i8  operator""_i8 (unsigned long long val) { return static_cast<i8>(val); }
+constexpr i8  operator""_i8 (unsigned long long val) { return static_cast<i8> (val); }
 constexpr i16 operator""_i16(unsigned long long val) { return static_cast<i16>(val); }
 constexpr i32 operator""_i32(unsigned long long val) { return static_cast<i32>(val); }
 constexpr i64 operator""_i64(unsigned long long val) { return static_cast<i64>(val); }
