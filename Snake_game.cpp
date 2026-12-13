@@ -1,3 +1,5 @@
+#pragma once
+
 namespace TING
 {
 
@@ -65,25 +67,26 @@ constexpr i32 operator""_i32(unsigned long long val) { return static_cast<i32>(v
 constexpr i64 operator""_i64(unsigned long long val) { return static_cast<i64>(val); }
 
 
-constexpr static u1 u1_min = 0_u1;
-constexpr static u1 u1_max = ~0_u1;
-constexpr static u8 u8_min = 0_u8;
-constexpr static u8 u8_max = ~0_u8;
-constexpr static u16 u16_min = 0_u16;
+constexpr static u1  u1_min  =  0_u1;
+constexpr static u1  u1_max  = ~0_u1;
+constexpr static u8  u8_min  =  0_u8;
+constexpr static u8  u8_max  = ~0_u8;
+constexpr static u16 u16_min =  0_u16;
 constexpr static u16 u16_max = ~0_u16;
-constexpr static u32 u32_min = 0_u32;
+constexpr static u32 u32_min =  0_u32;
 constexpr static u32 u32_max = ~0_u32;
-constexpr static u64 u64_min = 0_u64;
+constexpr static u64 u64_min =  0_u64;
 constexpr static u64 u64_max = ~0_u64;
 
-constexpr static i8 i8_min = ~0_i8 ^ u8_max >> 1;
-constexpr static i8 i8_max = u8_max >> 1;
-constexpr static i16 i16_min = ~0_i16 ^ u16_max >> 1;
-constexpr static i16 i16_max = u16_max >> 1;
-constexpr static i32 i32_min = 1_i32 << 31;
-constexpr static i32 i32_max = u32_max >> 1;
-constexpr static i64 i64_min = 1_i64 << 63;
-constexpr static i64 i64_max = u64_max >> 1;
+constexpr static i8  i8_min  =  1_i8  << 8 - 1;
+constexpr static i8  i8_max  = ~0_u8  >> 1;
+constexpr static i16 i16_min =  1_i16 <<16 - 1;
+constexpr static i16 i16_max = ~0_u16 >> 1;
+constexpr static i32 i32_min =  1_i32 <<32 - 1;
+constexpr static i32 i32_max = ~0_u32 >> 1;
+constexpr static i64 i64_min =  1_i64 <<64 - 1;
+constexpr static i64 i64_max = ~0_u64 >> 1;
+
 
 #if (defined(__GNUC__) || defined(__clang__))
 
@@ -121,13 +124,13 @@ using namespace TING;
 // --- Window & grid constants ---
 constexpr u16 width = 1200, height = 900;
 constexpr float CELL = 20;            // pixels per grid cell
-constexpr u16 COLS = width / CELL;    // grid columns (60)
-constexpr u16 ROWS = height / CELL;   // grid rows   (45)
+constexpr u32 COLS = width / CELL;    // grid columns (60)
+constexpr u32 ROWS = height / CELL;   // grid rows   (45)
 
 // Direction enum — indices into dir[][].
 constexpr const u16 up = 3, down = 2, left = 1, right = 0;
 // {row_delta, col_delta} for each direction.
-i16 dir[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+i32 dir[4][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
 
 // A single grid cell. row/col are integer grid coordinates, NOT pixels.
 // color is per-cell so the body can carry its own shading later.
